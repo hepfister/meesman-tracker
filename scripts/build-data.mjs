@@ -35,5 +35,7 @@ export async function buildData({ cacheDir = ".cache/kv", outFile = "out/kv.json
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const r = await buildData({ cacheDir: process.argv[2], outFile: process.argv[3], mode: process.env.DATA_MODE || "daily", force: process.env.FORCE === "1" });
-  console.log(JSON.stringify(r));
+  // the repo is public, so its Action logs are too: no prices in the log, only what happened
+  const { skipped, ms, missing } = r.result;
+  console.log(JSON.stringify({ skipped, ms, missing, upload: r.upload }));
 }
