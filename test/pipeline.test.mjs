@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { buildMarket, yahooJson, meesmanPrices, meesmanXlsx, memoryKV, TRUE_W } from "./synthetic.mjs";
 import { parseMeesmanWorkbook } from "../src/xlsx.js";
-import { refresh } from "../src/worker.js";
+import { refresh, checkHealth } from "../src/worker.js";
 import worker from "../src/worker.js";
 import { estimate, summary } from "../public/estimate.js";
 
@@ -110,4 +110,26 @@ test("source failure: stale cache is served instead of failing", async () => {
   assert.equal(d.funds.length, 5);
   assert.ok(d.funds[0].model.weights.W > 0.5);
   assert.ok(d.series["1d"].t.length > 500);
+});
+
+test("health: ok after refresh, flags stale data and failing sources", async () => {
+  globalThis.fetch = mockFetch();
+  const env = { DATA: memoryKV(), DATA_MODE: "daily", ASSETS: { fetch: async () => new Response("asset") } };
+  let res = await worker.fetch(new Request("https://x/api/health"), env);
+  assert.equal(res.status, 503);
+  await refresh(env);
+  const sig = env.DATA.m.get("data-sig");
+  const fetchedAt = JSON.parse(env.DATA.m.get("meesman")).fetchedAt;
+  // as seen on the Monday morning after the synthetic Friday close
+  const monday = Date.parse("2026-12-07T08:00:00Z");
+  const ok = checkHealth({ now: monday, sig, yahooFetchedAt: monday - 3600e3, meesmanFetchedAt: monday - 3600e3 });
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  const late = Date.parse("2026-12-16T08:00:00Z");
+  const stale = checkHealth({ now: late, sig, yahooFetchedAt: late - 30 * 3600e3, meesmanFetchedAt: late - 3600e3 });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.problems.length, 3, JSON.stringify(stale.problems)); // market, meesman and yahoo fetch
+  assert.ok(Number.isFinite(fetchedAt));
+  res = await worker.fetch(new Request("https://x/api/health"), env);
+  assert.ok([200, 503].includes(res.status));
+  assert.ok("problems" in (await res.json()));
 });

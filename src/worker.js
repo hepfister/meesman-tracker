@@ -84,6 +84,43 @@ export async function refresh(env, { force = false } = {}) {
   return { skipped: false, sig, ms: Date.now() - started, missing };
 }
 
+const HOUR = 3600 * 1000, DAY = 24 * HOUR;
+/** Thresholds: wide enough for weekends and holidays (e.g. Good Friday + Easter Monday). */
+export const HEALTH_LIMITS = { marketAge: 5 * DAY, meesmanAge: 11 * DAY, fetchAge: 18 * HOUR };
+
+/**
+ * Pure health check on what the last refreshes left in KV.
+ * sig = "mode|t5m|t1h|t1d|lastMeesmanDate|missingTickers" (written by refresh).
+ */
+export function checkHealth({ now, sig, yahooFetchedAt, meesmanFetchedAt }) {
+  const problems = [];
+  if (!sig) return { ok: false, problems: ["Nog geen data: de eerste refresh is niet gelukt."] };
+  const [mode, , , t1d, meesmanDate, missing] = sig.split("|");
+  const lastMarket = Number(t1d) * 1000;
+  const lastMeesman = Date.parse(meesmanDate + "T00:00:00Z");
+  const age = (t) => (Number.isFinite(t) ? now - t : Infinity);
+  const days = (ms) => (ms / DAY).toFixed(1);
+  if (age(lastMarket) > HEALTH_LIMITS.marketAge) problems.push(`Marktkoersen zijn ${days(age(lastMarket))} dagen oud.`);
+  if (age(lastMeesman) > HEALTH_LIMITS.meesmanAge) problems.push(`Laatste Meesman-koers is van ${meesmanDate} (${days(age(lastMeesman))} dagen geleden).`);
+  if (age(yahooFetchedAt) > HEALTH_LIMITS.fetchAge) problems.push("Het ophalen van marktkoersen mislukt al langer dan 18 uur.");
+  if (age(meesmanFetchedAt) > HEALTH_LIMITS.fetchAge) problems.push("Het ophalen van het Meesman-koersbestand mislukt al langer dan 18 uur.");
+  if (missing) problems.push(`Geen koersen voor: ${missing.split(",").join(", ")}.`);
+  return {
+    ok: problems.length === 0,
+    problems,
+    mode,
+    lastMarket: Number.isFinite(lastMarket) ? new Date(lastMarket).toISOString() : null,
+    lastMeesman: meesmanDate || null,
+    yahooFetchedAt: yahooFetchedAt ? new Date(yahooFetchedAt).toISOString() : null,
+    meesmanFetchedAt: meesmanFetchedAt ? new Date(meesmanFetchedAt).toISOString() : null,
+  };
+}
+
+async function health(env) {
+  const [sig, y, m] = await Promise.all([env.DATA.get("data-sig"), env.DATA.get("yahoo-1d", "json"), env.DATA.get("meesman", "json")]);
+  return checkHealth({ now: Date.now(), sig, yahooFetchedAt: y?.fetchedAt, meesmanFetchedAt: m?.fetchedAt });
+}
+
 const json = (obj, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
 
@@ -96,6 +133,10 @@ export default {
       return new Response(body, {
         headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60" },
       });
+    }
+    if (url.pathname === "/api/health") {
+      const h = await health(env);
+      return json(h, h.ok ? 200 : 503, { "cache-control": "no-store" });
     }
     if (url.pathname === "/api/refresh" && request.method === "POST") {
       const auth = request.headers.get("authorization") || "";

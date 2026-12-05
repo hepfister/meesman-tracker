@@ -50,7 +50,7 @@ De huidige koersbron (`src/sources.js`) is Yahoo Finance. **Let op:** de voorwaa
 
 ```bash
 npm install
-npm test                      # 5 tests met nagebootste data, geen netwerk nodig
+npm test                      # tests met nagebootste data, geen netwerk nodig
 npx wrangler dev --test-scheduled
 curl "http://localhost:8787/__scheduled?cron=*/5+7-21+*+*+1-5"   # eerste refresh
 ```
@@ -70,6 +70,12 @@ curl -X POST -H "Authorization: Bearer <REFRESH_KEY>" https://<worker>.workers.d
 Eigen domein: de site draait op `tracker.hugopfister.nl` (de `routes`-regel in `wrangler.jsonc`, `custom_domain: true`). Dat werkt als `hugopfister.nl` als zone in hetzelfde Cloudflare-account staat; bij de eerste deploy maakt Cloudflare dan zelf het DNS-record en certificaat aan. Draai je een eigen kopie, verwijder of wijzig dan die regel.
 
 Gratis plan: ~180 cron-runs per werkdag, < 600 KV-writes per dag (limiet 1000).
+
+## Automatisch bijhouden
+
+- **Data**: de Cloudflare-cron ververst marktkoersen (elke 5 minuten op werkdagen, met cache) en het Meesman-koersbestand (elke 6 uur). Er is geen handwerk nodig.
+- **Deploy**: `.github/workflows/deploy.yml` deployt na elke push naar `main`, als de tests slagen. Zet daarvoor in de repo de secrets `CLOUDFLARE_API_TOKEN` (rechten: *Workers Scripts: Edit*, *Workers KV Storage: Edit*, *Workers Routes: Edit* en, voor het eigen domein, *Zone: DNS: Edit*) en `CLOUDFLARE_ACCOUNT_ID`.
+- **Bewaking**: `/api/health` geeft 200 als alles actueel is en 503 met een lijst problemen als marktkoersen ouder zijn dan 5 dagen, de laatste Meesman-koers ouder dan 11 dagen, het ophalen langer dan 18 uur mislukt of een koersbron ontbreekt. `.github/workflows/monitor.yml` controleert dit dagelijks om 09:00, opent dan één issue met het label `monitor` en sluit het weer zodra alles in orde is. GitHub schakelt geplande workflows uit na 60 dagen zonder activiteit in de repo; je krijgt daar vooraf een mail over.
 
 ## Aannames
 

@@ -11,3 +11,4 @@ Alle merkbare wijzigingen aan dit project staan in dit bestand. Het formaat volg
 - Cloudflare Worker met cron, KV-cache en het ophalen van de handelskoersen van Meesman.
 - Open source onder de 0BSD-licentie, met governance-bestanden.
 - Live op tracker.hugopfister.nl.
+- Gezondheidscheck `/api/health`, dagelijkse bewaking met een GitHub-issue bij problemen, en automatisch deployen na elke push naar `main`.
