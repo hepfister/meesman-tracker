@@ -157,3 +157,19 @@ test("offline build: writes data + status for upload, then only status when unch
   const b = await buildData({ cacheDir: join(dir, "kv"), outFile: out });
   assert.deepEqual(b.upload, ["status"]);
 });
+
+test("calendar: exchange holidays, trading days and the next Meesman day", async () => {
+  const { easter, isTradingDay, tradingDaysBetween, nextMeesmanDay } = await import("../public/calendar.js");
+  assert.equal(easter(2026).toISOString().slice(0, 10), "2026-04-05");
+  assert.equal(easter(2027).toISOString().slice(0, 10), "2027-03-28");
+  assert.equal(isTradingDay("2026-04-03"), false); // Good Friday
+  assert.equal(isTradingDay("2026-04-06"), false); // Easter Monday
+  assert.equal(isTradingDay("2026-12-25"), false);
+  assert.equal(isTradingDay("2026-12-07"), true);
+  const t = (s) => Date.parse(s) / 1000;
+  assert.equal(tradingDaysBetween(t("2026-12-04T21:00:00Z"), t("2026-12-07T21:00:00Z")), 1); // weekend
+  assert.equal(tradingDaysBetween(t("2026-04-02T21:00:00Z"), t("2026-04-07T21:00:00Z")), 1); // Easter
+  assert.equal(nextMeesmanDay("2026-11-30", "2026-12-02"), "2026-12-04");
+  assert.equal(nextMeesmanDay("2026-11-30", "2026-12-05"), "2026-12-07"); // Friday passed without a price
+  assert.equal(nextMeesmanDay("2026-12-18", "2026-12-19"), "2026-12-28"); // Christmas
+});

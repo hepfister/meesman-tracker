@@ -1,4 +1,5 @@
 import { estimate, summary, Z90 } from "./estimate.js";
+import { nextMeesmanDay } from "./calendar.js";
 
 const T = {
   nl: {
@@ -216,13 +217,6 @@ function selectFund(id) {
   if (innerWidth < 700) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function nextTradingDay(lastIso) {
-  // Meesman normally prices on Fridays; holidays can shift this.
-  const d = new Date(lastIso + "T12:00:00Z");
-  do d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() !== 5);
-  return d.toISOString().slice(0, 10);
-}
-
 function renderDetail() {
   const f = state.data.funds.find((x) => x.id === state.fund) || state.data.funds[0];
   state.fund = f.id;
@@ -256,7 +250,7 @@ function renderFacts(f, s) {
   const lo = f.anchors.filter((a) => a[2] === "p").at(-1);
   if (lo) items.push([t("lastOfficial"), `${eur(lo[1], 4)} (${fmtDate(lo[0])})`]);
   if (s) items.push([t("since"), pct(s.vsOfficial)]);
-  if (lo) items.push([t("nextOfficial"), fmtDate(nextTradingDay(lo[0]))]);
+  if (lo) items.push([t("nextOfficial"), fmtDate(nextMeesmanDay(lo[0], new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" })))]);
   if (m.type === "factor") {
     items.push([t("model"), Object.entries(m.weights).map(([k, w]) => `${Math.round(w * 100)}% ${state.data.factors[k][state.lang]}`).join(", ")]);
   } else {

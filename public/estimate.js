@@ -1,6 +1,9 @@
 // Turns factor series + fitted fund models into estimated fund prices with an uncertainty band.
 // Shared by the browser and the tests.
 
+import { tradingDaysBetween } from "./calendar.js";
+export { tradingDaysBetween };
+
 export const Z90 = 1.645; // 90% band
 
 const dateOf = (t) => new Date(t * 1000).toISOString().slice(0, 10);
@@ -18,18 +21,6 @@ function factorAtDate(series, f, date) {
     if (series[f][i] != null) return series.t[i] >= lim - 7 * 86400 ? series[f][i] : null;
   }
   return null;
-}
-
-/** Trading days (Mon-Fri) between two unix times, fractional. */
-export function tradingDaysBetween(t0, t1) {
-  if (t1 <= t0) return 0;
-  let days = 0;
-  const step = 3600;
-  for (let t = t0; t < t1; t += step) {
-    const wd = new Date(t * 1000).getUTCDay();
-    if (wd !== 0 && wd !== 6) days += Math.min(step, t1 - t) / 86400;
-  }
-  return days;
 }
 
 /**
