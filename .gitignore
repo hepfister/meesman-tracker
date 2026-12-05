@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 public/dev-data.json
 public/dev-data-daily.json
+dist/

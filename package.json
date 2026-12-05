@@ -13,5 +13,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/hepfister/meesman-tracker.git"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

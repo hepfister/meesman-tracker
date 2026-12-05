@@ -6,7 +6,7 @@ Een kleine, tweetalige (NL/EN) website die de koersen van de Meesman-fondsen sch
 
 ## Open source
 
-Deze code valt onder de [0BSD-licentie](LICENSE): je mag alles gebruiken, aanpassen en verspreiden, ook commercieel, zonder naamsvermelding. Verbeteringen aan het model, nieuwe databronnen en vertalingen zijn welkom via een issue of pull request.
+Deze code valt onder de [0BSD-licentie](LICENSE): je mag alles gebruiken, aanpassen en verspreiden, ook commercieel, zonder naamsvermelding. Verbeteringen aan het model, nieuwe databronnen en vertalingen zijn welkom. Lees eerst [CONTRIBUTING.md](CONTRIBUTING.md); zie ook de [gedragscode](CODE_OF_CONDUCT.md), [beveiliging](SECURITY.md) en [projectbeheer](GOVERNANCE.md).
 
 Let op: de licentie geldt voor de code, niet voor de data. Meesman-koersen en marktdata vallen onder de voorwaarden van hun bron (zie hieronder).
 

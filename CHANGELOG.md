@@ -1,0 +1,12 @@
+# Changelog
+
+Alle merkbare wijzigingen aan dit project staan in dit bestand. Het formaat volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/).
+
+## [Unreleased]
+
+### Toegevoegd
+
+- Eerste versie: geschatte koersen met een 90%-onzekerheidsband voor Aandelen Wereldwijd Totaal (A en B), Aandelen Verantwoorde Toekomst, Obligaties Wereldwijd en het Rentefonds.
+- Tweetalige site (NL/EN) met grafiek, tabelweergave en donkere modus.
+- Cloudflare Worker met cron, KV-cache en het ophalen van de handelskoersen van Meesman.
+- Open source onder de 0BSD-licentie, met governance-bestanden.

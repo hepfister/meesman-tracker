@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Beveiligingsprobleem
+    url: https://github.com/hepfister/meesman-tracker/security/advisories/new
+    about: Meld kwetsbaarheden vertrouwelijk, niet in een openbaar issue.
+  - name: Vragen over je eigen beleggingen
+    url: https://www.meesman.nl
+    about: Dit project is onofficieel en kan niet helpen met je account of transacties.
