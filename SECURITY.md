@@ -8,7 +8,7 @@ Vermeld wat je gevonden hebt, hoe je het kunt reproduceren en wat de mogelijke i
 
 ## Wat binnen de scope valt
 
-- De live site op [tracker.hugopfister.nl](https://tracker.hugopfister.nl).
+- De site op [tracker.hugopfister.nl](https://tracker.hugopfister.nl), inclusief de toegangsbeveiliging.
 
 - De Cloudflare Worker (`src/`), bijvoorbeeld misbruik van de endpoints `/api/refresh` en `/api/health`, of het ophalen van data uit KV.
 - De GitHub Actions-workflows (`.github/workflows/`) en de secrets die ze gebruiken.

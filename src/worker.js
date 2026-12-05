@@ -77,7 +77,9 @@ export async function refresh(env, { force = false } = {}) {
   }
 
   const lastT = (k) => series[k]?.t.at(-1);
-  const sig = [mode, lastT("5m"), lastT("1h"), lastT("1d"), meesman.prices.AWT_A?.at(-1)?.[0], missing.join()].join("|");
+  // today's daily bar keeps changing during the day: include its values, not only its time
+  const lastVals = Object.keys(FACTORS).map((f) => series["1d"][f]?.at(-1)).join(",");
+  const sig = [mode, lastT("5m"), lastT("1h"), lastT("1d"), meesman.prices.AWT_A?.at(-1)?.[0], missing.join(), lastVals].join("|");
   // small status record for /api/health, written on every run (also when the data itself is unchanged)
   const [yMeta, mMeta] = await Promise.all([env.DATA.get("yahoo-1d", "json"), env.DATA.get("meesman", "json")]);
   const status = { sig, checkedAt: Date.now(), yahooFetchedAt: yMeta?.fetchedAt ?? null, meesmanFetchedAt: mMeta?.fetchedAt ?? null };

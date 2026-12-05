@@ -44,5 +44,5 @@ export const MODE_RESOLUTIONS = { intraday: ["5m", "1h", "1d"], daily: ["1d"] };
 export const RESOLUTIONS = {
   "5m": { interval: "5m", range: "1mo", step: 300, ttl: 0 },
   "1h": { interval: "1h", range: "6mo", step: 3600, ttl: 3600 },
-  "1d": { interval: "1d", range: "5y", step: 86400, ttl: 6 * 3600 },
+  "1d": { interval: "1d", range: "5y", step: 86400, ttl: 50 * 60 }, // hourly runs pick up today's running daily bar
 };

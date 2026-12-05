@@ -2,7 +2,7 @@
 
 Een kleine, tweetalige (NL/EN) website die de koersen van de Meesman-fondsen schat tussen de wekelijkse handelskoersen door, met een 90%-onzekerheidsband. Draait volledig op Cloudflare (Worker + statische assets + KV + cron), zonder aparte hosting.
 
-Live: **[tracker.hugopfister.nl](https://tracker.hugopfister.nl)**
+Site: [tracker.hugopfister.nl](https://tracker.hugopfister.nl) (privé, achter een login)
 
 > Onofficieel open source project, geen band met Meesman Indexbeleggen. Geen advies; aan de site zijn geen rechten te ontlenen.
 
@@ -38,14 +38,23 @@ Getoetst op echte data (dec 2026), buiten de steekproef, laatste 52 weken:
 | Obligaties Wereldwijd | 0,08% | 87% |
 | Rentefonds | 0,002% | 89% |
 
-## Databronnen en datavoorwaarden (open punt)
+## Databronnen en datavoorwaarden
 
 `DATA_MODE` in `wrangler.jsonc`:
 
 - `intraday`: 5-minuten-, uur- en dagkoersen.
 - `daily`: alleen dagkoersen; de site toont dan een TradingView-widget (alleen weergave) voor het verloop binnen de dag.
 
-De huidige koersbron (`src/sources.js`) is Yahoo Finance. **Let op:** de voorwaarden van Yahoo staan alleen persoonlijk gebruik toe. Voor een publieke site is een bron nodig die publieke weergave (ook van afgeleide cijfers) toestaat. De bron is één module; vervangen door een betaalde of anderszins toegestane bron raakt de rest van de code niet.
+De huidige koersbron (`src/sources.js`) is Yahoo Finance. **Let op:** de voorwaarden van Yahoo staan alleen persoonlijk gebruik toe. Daarom staat de site achter een login (zie "Privé houden"). Draai je zelf een kopie, gebruik die dan ook alleen voor jezelf.
+
+Voor een publieke site is een bron nodig die publieke weergave (ook van afgeleide cijfers) toestaat. Stand van zaken (december 2026):
+
+- ECB-wisselkoersen: vrij te hergebruiken met bronvermelding ("Source: ECB statistics").
+- iShares/BlackRock, Amundi en de NAV's van Northern Trust (via SIX): niet zonder voorafgaande toestemming.
+- Gratis API's (Yahoo, Alpha Vantage, Twelve Data, EODHD, Finnhub): geen publieke weergave.
+- Betaalde licenties met publieke weergave: vanaf circa $500 per maand.
+
+Alle ETF's in het model zijn van iShares; toestemming van BlackRock plus de ECB-koersen zou dus volstaan. De bron is één module; vervangen raakt de rest van de code niet.
 
 ## Lokaal
 
@@ -72,6 +81,16 @@ Daarna in GitHub de secrets `CLOUDFLARE_API_TOKEN` en `CLOUDFLARE_ACCOUNT_ID` ze
 Eigen domein: de site draait op `tracker.hugopfister.nl` (de `routes`-regel in `wrangler.jsonc`, `custom_domain: true`). Dat werkt als `hugopfister.nl` als zone in hetzelfde Cloudflare-account staat; bij de eerste deploy maakt Cloudflare dan zelf het DNS-record en certificaat aan. Draai je een eigen kopie, verwijder of wijzig dan die regel.
 
 Gratis plan: de Worker rekent niet zelf, dus de CPU-limiet is geen probleem. KV-writes: 1 à 3 per uur. Met Workers Paid kun je de Worker ook zelf laten verversen (zet de crons in `wrangler.jsonc` aan en `REFRESH_KEY` via `wrangler secret put`); dat is nodig voor 5-minutendata.
+
+## Privé houden (Cloudflare Access)
+
+De site staat achter een login, omdat de gebruikte koersbronnen alleen persoonlijk gebruik toestaan (zie "Databronnen"). Instellen, eenmalig en zonder code:
+
+1. Cloudflare-dashboard → **Zero Trust** → **Access** → **Applications** → **Add an application** → **Self-hosted**.
+2. Domein: `tracker.hugopfister.nl`. Policy: **Allow**, selector **Emails**, je eigen e-mailadres. Inloggen gaat met een eenmalige code per mail (*One-time PIN*).
+3. Tweede application voor alleen het pad `tracker.hugopfister.nl/api/health`, met een **Bypass**-policy (*Everyone*). Zo kan de dagelijkse check in GitHub de status blijven lezen; dit pad toont geen koersen.
+
+Gratis tot 50 gebruikers. Geef je anderen toegang, dan is dat publieke weergave en heb je een bron nodig die dat toestaat.
 
 ## Automatisch bijhouden
 
