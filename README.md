@@ -75,8 +75,9 @@ Eenmalig, op je eigen computer (nadat Cloudflare Access is ingesteld, zie hieron
 ```bash
 npm ci
 ./scripts/setup-cloudflare.sh     # login, KV-namespace, eerste data, deploy
-git commit -am "Set KV namespace id" && git push
 ```
+
+Of sla dit over: met de secrets hieronder doet de workflow *Deploy* (handmatig te starten) hetzelfde; de KV-namespace wordt dan automatisch gevonden of aangemaakt.
 
 Zet daarna in GitHub de secrets `CLOUDFLARE_API_TOKEN` en `CLOUDFLARE_ACCOUNT_ID` (zie "Automatisch bijhouden"). Vanaf dan ververst de data elk uur en deployt elke push naar `main` vanzelf.
 

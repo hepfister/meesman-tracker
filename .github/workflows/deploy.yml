@@ -36,6 +36,12 @@ jobs:
         run: npm ci
       - if: steps.ready.outputs.ok == 'true'
         run: npm test
+      - if: steps.ready.outputs.ok == 'true'
+        name: Find or create the KV namespace
+        run: node scripts/ensure-kv.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # uses the wrangler version pinned in package-lock.json
       - if: steps.ready.outputs.ok == 'true'
         run: npx wrangler deploy

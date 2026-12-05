@@ -44,6 +44,13 @@ jobs:
       - if: steps.ready.outputs.ok == 'true'
         run: npm ci
 
+      - if: steps.ready.outputs.ok == 'true'
+        name: Find or create the KV namespace
+        run: node scripts/ensure-kv.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       # source caches from earlier runs, so a failing source falls back to its last good data
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/cache/restore@v4
