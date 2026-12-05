@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 .dev.vars
 public/dev-data.json
+public/dev-data-daily.json

@@ -79,7 +79,7 @@ for (const mode of ["intraday", "daily"]) {
 
     const r2 = await refresh(env);
     assert.equal(r2.skipped, true);
-    if (mode === "intraday") writeFileSync(new URL("../public/dev-data.json", import.meta.url), env.DATA.m.get("data"));
+    writeFileSync(new URL(`../public/dev-data${mode === "daily" ? "-daily" : ""}.json`, import.meta.url), env.DATA.m.get("data"));
   });
 }
 

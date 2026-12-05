@@ -4,6 +4,7 @@ const T = {
   nl: {
     title: "Onofficiële Meesman-fondstracker",
     subtitle: "Geschatte koersen van de Meesman-fondsen tussen de wekelijkse handelskoersen door, live tijdens beursuren.",
+    subtitleDaily: "Geschatte dagkoersen van de Meesman-fondsen tussen de wekelijkse handelskoersen door.",
     disclaimerTitle: "Onofficieel. ",
     disclaimerShort: "Deze site is niet van Meesman Indexbeleggen en is geen advies. De getoonde koersen zijn schattingen; alleen de handelskoers van Meesman telt. U kunt aan deze site geen rechten ontlenen.",
     disclaimerLong: "<strong>Disclaimer.</strong> Dit is een onafhankelijk, onofficieel hobbyproject zonder enige band met Meesman Indexbeleggen N.V. De schattingen worden automatisch berekend uit publieke koersen van beursgenoteerde indexfondsen (ETF's) en wisselkoersen, en uit de handelskoersen die Meesman zelf publiceert. Ze kunnen fout, vertraagd of onvolledig zijn. Dit is geen beleggingsadvies en u kunt aan deze site geen enkel recht ontlenen. Voor uw echte koersen en transacties: zie <a href=\"https://www.meesman.nl\" rel=\"noopener\">meesman.nl</a>.",
@@ -41,6 +42,7 @@ const T = {
   en: {
     title: "Unofficial Meesman fund tracker",
     subtitle: "Estimated prices of the Meesman funds between their weekly trading prices, live during market hours.",
+    subtitleDaily: "Estimated daily prices of the Meesman funds between their weekly trading prices.",
     disclaimerTitle: "Unofficial. ",
     disclaimerShort: "This site is not run by Meesman Indexbeleggen and is not advice. Prices shown are estimates; only Meesman's own trading price counts. No rights can be derived from this site.",
     disclaimerLong: "<strong>Disclaimer.</strong> This is an independent, unofficial hobby project with no connection to Meesman Indexbeleggen N.V. Estimates are computed automatically from public prices of exchange-traded index funds (ETFs), exchange rates and the trading prices Meesman publishes. They may be wrong, delayed or incomplete. This is not investment advice and no rights whatsoever can be derived from this site. For your actual prices and transactions see <a href=\"https://www.meesman.nl\" rel=\"noopener\">meesman.nl</a>.",
@@ -110,7 +112,11 @@ const t = (k) => T[state.lang][k];
 const locale = () => (state.lang === "nl" ? "nl-NL" : "en-GB");
 const TZ = "Europe/Amsterdam";
 const eur = (v, d = 2) => v == null ? "–" : new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
-const pct = (v, d = 2, sign = true) => v == null ? "–" : Math.abs(v) < 0.5 * 10 ** -(d + 2) ? pct(0, d, false) : (sign && v > 0 ? "+" : "") + new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v * 100) + "%";
+const pct = (v, d = 2, sign = true) => {
+  if (v == null) return "–";
+  if (Math.abs(v) < 0.5 * 10 ** -(d + 2)) v = 0; // avoid "-0,00%"
+  return (sign && v > 0 ? "+" : "") + new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v * 100) + "%";
+};
 const fmtDate = (iso, opts = { weekday: "short", day: "numeric", month: "short", year: "numeric" }) =>
   new Intl.DateTimeFormat(locale(), { ...opts, timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
 const fmtTime = (unix, opts) => new Intl.DateTimeFormat(locale(), { timeZone: TZ, ...opts }).format(new Date(unix * 1000));
@@ -149,6 +155,7 @@ function estFor(fund, res) {
 }
 
 function renderStatus() {
+  if (!state.data.series["5m"]) document.querySelector("[data-i18n=subtitle]").textContent = t("subtitleDaily");
   const d = state.data;
   const s5 = d.series[fineRes()];
   const last = s5.t[s5.t.length - 1];
