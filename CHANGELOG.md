@@ -10,3 +10,4 @@ Alle merkbare wijzigingen aan dit project staan in dit bestand. Het formaat volg
 - Tweetalige site (NL/EN) met grafiek, tabelweergave en donkere modus.
 - Cloudflare Worker met cron, KV-cache en het ophalen van de handelskoersen van Meesman.
 - Open source onder de 0BSD-licentie, met governance-bestanden.
+- Live op tracker.hugopfister.nl.

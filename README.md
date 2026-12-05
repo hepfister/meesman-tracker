@@ -2,6 +2,8 @@
 
 Een kleine, tweetalige (NL/EN) website die de koersen van de Meesman-fondsen schat tussen de wekelijkse handelskoersen door, met een 90%-onzekerheidsband. Draait volledig op Cloudflare (Worker + statische assets + KV + cron), zonder aparte hosting.
 
+Live: **[tracker.hugopfister.nl](https://tracker.hugopfister.nl)**
+
 > Onofficieel open source project, geen band met Meesman Indexbeleggen. Geen advies; aan de site zijn geen rechten te ontlenen.
 
 ## Open source
@@ -65,7 +67,7 @@ npx wrangler deploy
 curl -X POST -H "Authorization: Bearer <REFRESH_KEY>" https://<worker>.workers.dev/api/refresh?force
 ```
 
-Eigen domein: zet in `wrangler.jsonc` de `routes`-regel aan (`tracker.hugopfister.nl`, `custom_domain: true`). Dat werkt als `hugopfister.nl` als zone in hetzelfde Cloudflare-account staat; Cloudflare maakt dan zelf het DNS-record en certificaat aan.
+Eigen domein: de site draait op `tracker.hugopfister.nl` (de `routes`-regel in `wrangler.jsonc`, `custom_domain: true`). Dat werkt als `hugopfister.nl` als zone in hetzelfde Cloudflare-account staat; bij de eerste deploy maakt Cloudflare dan zelf het DNS-record en certificaat aan. Draai je een eigen kopie, verwijder of wijzig dan die regel.
 
 Gratis plan: ~180 cron-runs per werkdag, < 600 KV-writes per dag (limiet 1000).
 
