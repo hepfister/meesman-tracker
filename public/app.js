@@ -98,14 +98,19 @@ const RANGE_SETS = {
 let RANGES = RANGE_SETS.intraday;
 const fineRes = () => (state.data.series["5m"] ? "5m" : "1d");
 
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
 const state = {
-  lang: localStorage.getItem("lang") || (navigator.language || "nl").toLowerCase().startsWith("nl") ? "nl" : "en",
-  fund: new URLSearchParams(location.search).get("fund") || localStorage.getItem("fund") || "AWT_A",
-  range: localStorage.getItem("range") || "5D",
+  lang: store.get("lang") || ((navigator.language || "nl").toLowerCase().startsWith("nl") ? "nl" : "en"),
+  fund: new URLSearchParams(location.search).get("fund") || store.get("fund") || "AWT_A",
+  range: store.get("range") || "5D",
   data: null,
   est: {},
 };
-if (localStorage.getItem("lang")) state.lang = localStorage.getItem("lang");
+if (store.get("lang")) state.lang = store.get("lang");
 
 const $ = (id) => document.getElementById(id);
 const t = (k) => T[state.lang][k];
@@ -122,7 +127,7 @@ const fmtDate = (iso, opts = { weekday: "short", day: "numeric", month: "short",
 const fmtTime = (unix, opts) => new Intl.DateTimeFormat(locale(), { timeZone: TZ, ...opts }).format(new Date(unix * 1000));
 const dateOf = (unix) => new Date(unix * 1000).toISOString().slice(0, 10);
 const fundName = (f) => `${f[state.lang]}${f.cls ? ` (${f.cls})` : ""}`;
-const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+const cls = (v) => (v > 5e-5 ? "up" : v < -5e-5 ? "down" : ""); // same rounding as pct()
 
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
@@ -148,9 +153,9 @@ function applyI18n() {
   $("sources").textContent = t("sources");
 }
 
-function estFor(fund, res) {
-  const key = fund.id + res;
-  if (!state.est[key]) state.est[key] = estimate(fund, state.data.series[res]);
+function estFor(fund, res, chart = false) {
+  const key = fund.id + res + (chart ? "c" : "");
+  if (!state.est[key]) state.est[key] = estimate(fund, state.data.series[res], { chart });
   return state.est[key];
 }
 
@@ -199,7 +204,7 @@ function renderCards() {
 
 function selectFund(id) {
   state.fund = id;
-  localStorage.setItem("fund", id);
+  store.set("fund", id);
   renderCards();
   renderDetail();
   if (innerWidth < 700) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -226,7 +231,7 @@ function renderDetail() {
   const rb = $("ranges");
   rb.replaceChildren();
   for (const r of Object.keys(RANGES)) {
-    rb.append(el("button", { role: "tab", "aria-selected": String(r === state.range), onclick: () => { state.range = r; localStorage.setItem("range", r); renderDetail(); } }, t("ranges")[r]));
+    rb.append(el("button", { role: "tab", "aria-selected": String(r === state.range), onclick: () => { state.range = r; store.set("range", r); renderDetail(); } }, t("ranges")[r]));
   }
   $("legend").replaceChildren(
     el("span", {}, el("i", { class: "key-line" }), t("estimate")),
@@ -312,7 +317,7 @@ function niceTicks(min, max, count = 5) {
 
 function drawChart(f) {
   const range = RANGES[state.range];
-  const e = estFor(f, range.res);
+  const e = estFor(f, range.res, true);
   const box = $("chart");
   box.replaceChildren();
   // visible indices: last N trading dates with an estimate
@@ -382,14 +387,21 @@ function drawChart(f) {
     if (!segs.length || segs.at(-1).a !== a) segs.push({ a, ks: [] });
     segs.at(-1).ks.push(k);
   }
+  // a segment starts at its official price when that price falls inside the visible range
+  segs.forEach((sg, j) => {
+    const pk = j ? segs[j - 1].ks.at(-1) : null, an = f.anchors[sg.a];
+    sg.start = pk != null && an && dateOf(e.t[idx[pk]]) === an[0] ? `${x(pk)},${y(an[1])}` : null;
+  });
   for (const sg of segs) {
     const up = sg.ks.map((k) => `${x(k)},${y(e.hi[idx[k]])}`);
     const dn = sg.ks.slice().reverse().map((k) => `${x(k)},${y(e.lo[idx[k]])}`);
+    if (sg.start) { up.unshift(sg.start); dn.push(sg.start); }
     s.append(svg("path", { d: `M${up.join("L")}L${dn.join("L")}Z`, fill: "var(--band)", stroke: "none" }));
   }
   for (const sg of segs) {
-    if (sg.ks.length < 2) continue;
-    const d = sg.ks.map((k, j) => `${j ? "L" : "M"}${x(k)},${y(e.est[idx[k]])}`).join("");
+    const pts = (sg.start ? [sg.start] : []).concat(sg.ks.map((k) => `${x(k)},${y(e.est[idx[k]])}`));
+    if (pts.length < 2) continue;
+    const d = "M" + pts.join("L");
     s.append(svg("path", { d, fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   }
   // last point marker (official dots are drawn on top of it)
@@ -469,7 +481,7 @@ function renderAll() {
 }
 
 for (const b of document.querySelectorAll("button.lang")) {
-  b.addEventListener("click", () => { state.lang = b.dataset.lang; localStorage.setItem("lang", state.lang); renderAll(); });
+  b.addEventListener("click", () => { state.lang = b.dataset.lang; store.set("lang", state.lang); renderAll(); });
 }
 let rz;
 addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => state.data && drawChart(state.data.funds.find((f) => f.id === state.fund)), 150); });

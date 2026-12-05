@@ -36,7 +36,7 @@ export function tradingDaysBetween(t0, t1) {
  * Estimate a fund along a factor series.
  * Returns arrays { t, est, lo, hi, anchorIdx } with null where no estimate is possible.
  */
-export function estimate(fund, series, { z = Z90 } = {}) {
+export function estimate(fund, series, { z = Z90, chart = false } = {}) {
   const anchors = fund.anchors; // [date, nav, kind] ascending
   const aDates = anchors.map((a) => a[0]);
   const m = fund.model;
@@ -53,7 +53,8 @@ export function estimate(fund, series, { z = Z90 } = {}) {
     // the last official price valued strictly before this point's date
     const d = dateOf(t);
     let ai = lastIndexAtOrBefore(aDates, d);
-    if (lastOfDate.get(d) !== i) while (ai >= 0 && aDates[ai] >= d) ai--;
+    // for charts every point on an official date stays on the previous anchor, so the line runs into the official dot
+    if (chart || lastOfDate.get(d) !== i) while (ai >= 0 && aDates[ai] >= d) ai--;
     if (ai < 0) continue;
     const [aDate, nav] = anchors[ai];
     const aT = Date.parse(aDate + "T21:00:00Z") / 1000;
