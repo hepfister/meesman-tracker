@@ -13,8 +13,11 @@
     "DATA_MODE": "daily"
   },
   "triggers": {
-    // every 5 minutes on weekdays 07:00-21:59 UTC, plus every 6 hours for Meesman price updates
-    "crons": ["*/5 7-21 * * 1-5", "0 */6 * * *"]
+    // Default: no crons. The data is computed by .github/workflows/refresh.yml and uploaded to KV,
+    // because a refresh needs more CPU time than the free Workers plan allows (10 ms).
+    // On Workers Paid you can let the Worker refresh itself instead (needed for 5-minute data):
+    // "crons": ["*/5 7-21 * * 1-5", "0 */6 * * *"]
+    "crons": []
   },
   "observability": { "enabled": true },
   // Custom domain. On deploy Cloudflare creates the DNS record and certificate,

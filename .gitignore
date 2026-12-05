@@ -4,3 +4,7 @@ node_modules/
 public/dev-data.json
 public/dev-data-daily.json
 dist/
+.cache/
+out/
+public/dev-history.json
+public/dev-history-daily.json

@@ -4,6 +4,10 @@ import { writeFileSync } from "node:fs";
 import { buildMarket, yahooJson, meesmanPrices, meesmanXlsx, memoryKV, TRUE_W } from "./synthetic.mjs";
 import { parseMeesmanWorkbook } from "../src/xlsx.js";
 import { refresh, checkHealth } from "../src/worker.js";
+import { buildData } from "../scripts/build-data.mjs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import worker from "../src/worker.js";
 import { estimate, summary } from "../public/estimate.js";
 
@@ -79,7 +83,12 @@ for (const mode of ["intraday", "daily"]) {
 
     const r2 = await refresh(env);
     assert.equal(r2.skipped, true);
+    // page data holds ~14 months of daily points; the full history is separate
+    assert.ok(data.series["1d"].trimmed && data.series["1d"].t.length < 320, "trimmed 1d " + data.series["1d"].t.length);
+    const hist = JSON.parse(env.DATA.m.get("history"));
+    assert.ok(hist["1d"].t.length > 700 && !hist["1d"].trimmed);
     writeFileSync(new URL(`../public/dev-data${mode === "daily" ? "-daily" : ""}.json`, import.meta.url), env.DATA.m.get("data"));
+    writeFileSync(new URL(`../public/dev-history${mode === "daily" ? "-daily" : ""}.json`, import.meta.url), env.DATA.m.get("history"));
   });
 }
 
@@ -95,6 +104,8 @@ test("http: api serves data, refresh endpoint needs the key, rest goes to assets
   res = await worker.fetch(new Request("https://x/api/data.json"), env);
   assert.equal(res.status, 200);
   assert.ok((await res.json()).funds.length === 5);
+  res = await worker.fetch(new Request("https://x/api/history.json"), env);
+  assert.ok((await res.json())["1d"].t.length > 500);
   res = await worker.fetch(new Request("https://x/"), env);
   assert.equal(await res.text(), "asset");
 });
@@ -109,7 +120,7 @@ test("source failure: stale cache is served instead of failing", async () => {
   const d = JSON.parse(env.DATA.m.get("data"));
   assert.equal(d.funds.length, 5);
   assert.ok(d.funds[0].model.weights.W > 0.5);
-  assert.ok(d.series["1d"].t.length > 500);
+  assert.ok(JSON.parse(env.DATA.m.get("history"))["1d"].t.length > 500);
 });
 
 test("health: ok after refresh, flags stale data and failing sources", async () => {
@@ -132,4 +143,17 @@ test("health: ok after refresh, flags stale data and failing sources", async () 
   res = await worker.fetch(new Request("https://x/api/health"), env);
   assert.ok([200, 503].includes(res.status));
   assert.ok("problems" in (await res.json()));
+});
+
+test("offline build: writes data + status for upload, then only status when unchanged", async () => {
+  globalThis.fetch = mockFetch();
+  const dir = mkdtempSync(join(tmpdir(), "mt-"));
+  const out = join(dir, "kv.json");
+  const a = await buildData({ cacheDir: join(dir, "kv"), outFile: out });
+  assert.deepEqual(a.upload, ["status", "data", "history"]);
+  const entries = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(JSON.parse(entries[1].value).funds.length, 5);
+  assert.ok(JSON.parse(entries[0].value).sig);
+  const b = await buildData({ cacheDir: join(dir, "kv"), outFile: out });
+  assert.deepEqual(b.upload, ["status"]);
 });

@@ -1,0 +1,58 @@
+name: Refresh data
+
+# Fetches market and Meesman prices, recomputes the estimates and uploads the result to
+# Cloudflare KV. Doing this here instead of in the Worker keeps the Worker within the
+# free plan's CPU limit; the Worker only serves the stored data.
+on:
+  schedule:
+    - cron: "17 * * * *" # hourly; GitHub may start scheduled runs a little late
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if nothing changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'hepfister/meesman-tracker'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DATA_MODE: daily
+      FORCE: ${{ inputs.force && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # source caches from earlier runs, so a failing source falls back to its last good data
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/kv
+          key: kv-${{ github.run_id }}
+          restore-keys: kv-
+
+      - run: node scripts/build-data.mjs .cache/kv out/kv.json
+
+      - name: Upload to Cloudflare KV
+        run: npx wrangler kv bulk put out/kv.json --binding DATA --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .cache/kv
+          key: kv-${{ github.run_id }}

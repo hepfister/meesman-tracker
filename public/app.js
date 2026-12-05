@@ -237,7 +237,7 @@ function renderDetail() {
   const rb = $("ranges");
   rb.replaceChildren();
   for (const r of Object.keys(RANGES)) {
-    rb.append(el("button", { role: "tab", "aria-selected": String(r === state.range), onclick: () => { state.range = r; store.set("range", r); renderDetail(); } }, t("ranges")[r]));
+    rb.append(el("button", { role: "tab", "aria-selected": String(r === state.range), onclick: () => { state.range = r; store.set("range", r); renderDetail(); if (r === "5Y") ensureHistory(); } }, t("ranges")[r]));
   }
   $("legend").replaceChildren(
     el("span", {}, el("i", { class: "key-line" }), t("estimate")),
@@ -380,6 +380,7 @@ function drawChart(f) {
   const every = Math.ceil(boundaries.length / maxLabels);
   boundaries.forEach((k, j) => {
     if (j % every) return;
+    if (x(k) + 44 > W - m.r + 6) return; // no room for the label at the right edge
     if (state.range !== "1D" && k > 0) s.append(svg("line", { x1: x(k), x2: x(k), y1: m.t, y2: H - m.b, stroke: "var(--grid)", "stroke-width": 1 }));
     const tx = svg("text", { x: x(k) + 3, y: H - 8, "text-anchor": "start" });
     tx.textContent = labelFor(idx[k]);
@@ -461,19 +462,47 @@ function drawChart(f) {
 
 // ---------- boot ----------
 
+const dataSrc = () => new URLSearchParams(location.search).get("src") || "/api/data.json";
+
+// The page data holds ~14 months of daily points; the full history is loaded for the 5Y chart only.
+async function ensureHistory() {
+  if (state.history || !state.data?.series["1d"]?.trimmed) return;
+  try {
+    const res = await fetch(dataSrc().replace("data", "history"));
+    if (!res.ok) return;
+    state.history = (await res.json())["1d"];
+  } catch { return; }
+  mergeHistory();
+  if (state.range === "5Y") renderDetail();
+}
+
+function mergeHistory() {
+  const h = state.history, d = state.data?.series["1d"];
+  if (!h || !d?.trimmed) return;
+  const last = h.t.at(-1);
+  const k = d.t.findIndex((t) => t > last);
+  const merged = {};
+  for (const [key, v] of Object.entries(h)) merged[key] = Array.isArray(v) ? v.concat(k < 0 ? [] : d[key]?.slice(k) ?? []) : v;
+  merged.live = d.live;
+  state.data.series["1d"] = merged;
+  for (const key of Object.keys(state.est)) if (key.includes("1d")) delete state.est[key];
+}
+
 async function load() {
   $("status").textContent = t("loading");
-  const src = new URLSearchParams(location.search).get("src") || "/api/data.json";
+  const src = dataSrc();
   try {
     const res = await fetch(src, { cache: "no-cache" });
     if (!res.ok) throw new Error(res.status);
     state.data = await res.json();
     state.est = {};
+    mergeHistory();
   } catch (e) {
     $("status").textContent = t("loadError");
     return;
   }
   renderAll();
+  if (state.range === "5Y") ensureHistory();
 }
 
 function renderAll() {

@@ -46,6 +46,17 @@ function appendNow(series, fine) {
   return out;
 }
 
+const HISTORY_IN_DATA_DAYS = 430;
+
+function trimSeries(series, fromT) {
+  const k = series.t.findIndex((t) => t >= fromT);
+  if (k <= 0) return series;
+  const out = { trimmed: true };
+  for (const [key, v] of Object.entries(series)) out[key] = Array.isArray(v) ? v.slice(k) : v;
+  out.trimmed = true;
+  return out;
+}
+
 export async function refresh(env, { force = false } = {}) {
   const started = Date.now();
   const meesman = await cached(env, "meesman", MEESMAN_TTL, fetchMeesman, force);
@@ -67,6 +78,11 @@ export async function refresh(env, { force = false } = {}) {
 
   const lastT = (k) => series[k]?.t.at(-1);
   const sig = [mode, lastT("5m"), lastT("1h"), lastT("1d"), meesman.prices.AWT_A?.at(-1)?.[0], missing.join()].join("|");
+  // small status record for /api/health, written on every run (also when the data itself is unchanged)
+  const [yMeta, mMeta] = await Promise.all([env.DATA.get("yahoo-1d", "json"), env.DATA.get("meesman", "json")]);
+  const status = { sig, checkedAt: Date.now(), yahooFetchedAt: yMeta?.fetchedAt ?? null, meesmanFetchedAt: mMeta?.fetchedAt ?? null };
+  await env.DATA.put("status", JSON.stringify(status));
+
   const prev = await env.DATA.get("data-sig");
   if (!force && prev === sig) return { skipped: true, sig };
 
@@ -79,6 +95,10 @@ export async function refresh(env, { force = false } = {}) {
     series,
     funds: funds.map((f) => ({ ...f, secondary: !!FUNDS.find((x) => x.id === f.id)?.secondary })),
   };
+  // the page loads ~14 months of daily data; the full history is fetched only for the 5Y chart
+  const full1d = data.series["1d"];
+  data.series["1d"] = trimSeries(full1d, Date.now() / 1000 - HISTORY_IN_DATA_DAYS * 86400);
+  await env.DATA.put("history", JSON.stringify({ "1d": full1d }));
   await env.DATA.put("data", JSON.stringify(data));
   await env.DATA.put("data-sig", sig);
   return { skipped: false, sig, ms: Date.now() - started, missing };
@@ -117,23 +137,33 @@ export function checkHealth({ now, sig, yahooFetchedAt, meesmanFetchedAt }) {
 }
 
 async function health(env) {
-  const [sig, y, m] = await Promise.all([env.DATA.get("data-sig"), env.DATA.get("yahoo-1d", "json"), env.DATA.get("meesman", "json")]);
-  return checkHealth({ now: Date.now(), sig, yahooFetchedAt: y?.fetchedAt, meesmanFetchedAt: m?.fetchedAt });
+  const st = await env.DATA.get("status", "json");
+  return checkHealth({ now: Date.now(), sig: st?.sig, yahooFetchedAt: st?.yahooFetchedAt, meesmanFetchedAt: st?.meesmanFetchedAt });
 }
 
 const json = (obj, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
 
+/** Serve a stored JSON document through Cloudflare's edge cache, so most visits never read KV. */
+async function serveKV(request, env, ctx, key, maxAge) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(new URL(request.url).origin + "/api/" + key + ".json");
+  const hit = cache && (await cache.match(cacheKey));
+  if (hit) return hit;
+  const body = await env.DATA.get(key, "stream");
+  if (!body) return json({ error: "no data yet" }, 503, { "cache-control": "no-store" });
+  const res = new Response(body, {
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${maxAge}` },
+  });
+  if (cache) ctx?.waitUntil(cache.put(cacheKey, res.clone()));
+  return res;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/data.json") {
-      const body = await env.DATA.get("data", "stream");
-      if (!body) return json({ error: "no data yet" }, 503, { "cache-control": "no-store" });
-      return new Response(body, {
-        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60" },
-      });
-    }
+    if (url.pathname === "/api/data.json") return serveKV(request, env, ctx, "data", 300);
+    if (url.pathname === "/api/history.json") return serveKV(request, env, ctx, "history", 3600);
     if (url.pathname === "/api/health") {
       const h = await health(env);
       return json(h, h.ok ? 200 : 503, { "cache-control": "no-store" });
