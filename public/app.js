@@ -40,6 +40,10 @@ const T = {
     openSource: "Open source onder de 0BSD-licentie: vrij te gebruiken, aan te passen en te verspreiden. Broncode, model en verbeteringen: <a href=\"https://github.com/hepfister/meesman-tracker\" rel=\"noopener\">GitHub</a>.",
     classLabel: "klasse",
     secondaryTitle: "Overige fondsen",
+    marketLoad: "Toon marktgrafiek",
+    marketConsent: "Dit laadt een grafiek van TradingView. TradingView kan daarbij cookies plaatsen.",
+    privacyTitle: "Privacy",
+    privacyBody: "<p>Deze site gebruikt geen cookies, geen analytics en geen advertenties. Hij draait op Cloudflare, dat voor het afleveren van de pagina je IP-adres verwerkt (zie het <a href=\"https://www.cloudflare.com/privacypolicy/\" rel=\"noopener\">privacybeleid van Cloudflare</a>). Je keuze voor taal, fonds en periode wordt alleen in je eigen browser bewaard.</p><p>De marktgrafiek van TradingView wordt pas geladen als je erop klikt. TradingView kan dan cookies plaatsen volgens zijn eigen <a href=\"https://www.tradingview.com/privacy-policy/\" rel=\"noopener\">privacybeleid</a>.</p>",
     marketTitle: "Markt nu (TradingView, alleen ter illustratie)",
     marketNote: "Het verloop van de onderliggende wereldwijde markt vandaag. Onze schatting hierboven wordt één keer per dag bijgewerkt.",
   },
@@ -81,6 +85,10 @@ const T = {
     openSource: "Open source under the 0BSD licence: free to use, modify and share. Source code, model and contributions: <a href=\"https://github.com/hepfister/meesman-tracker\" rel=\"noopener\">GitHub</a>.",
     classLabel: "class",
     secondaryTitle: "Other funds",
+    marketLoad: "Show market chart",
+    marketConsent: "This loads a chart from TradingView, which may set cookies.",
+    privacyTitle: "Privacy",
+    privacyBody: "<p>This site uses no cookies, no analytics and no ads. It runs on Cloudflare, which processes your IP address to deliver the page (see <a href=\"https://www.cloudflare.com/privacypolicy/\" rel=\"noopener\">Cloudflare's privacy policy</a>). Your choice of language, fund and period is stored only in your own browser.</p><p>The TradingView market chart is loaded only when you click it. TradingView may then set cookies under its own <a href=\"https://www.tradingview.com/privacy-policy/\" rel=\"noopener\">privacy policy</a>.</p>",
     marketTitle: "Market now (TradingView, for illustration only)",
     marketNote: "Today's move of the underlying market. Our estimate above is updated once a day.",
   },
@@ -288,9 +296,16 @@ function renderMarketWidget(f) {
   const show = !state.data.series["5m"] && f.tv;
   box.hidden = !show;
   if (!show) return;
-  const key = `${f.tv}|${state.lang}`;
+  const consent = store.get("tv") === "1";
+  const key = `${f.tv}|${state.lang}|${consent}`;
   if (box.dataset.key === key) return;
   box.dataset.key = key;
+  if (!consent) {
+    // third-party script only after an explicit click (no cookie banner needed)
+    const btn = el("button", { class: "load-market", onclick: () => { store.set("tv", "1"); renderMarketWidget(f); } }, t("marketLoad"));
+    $("market-widget").replaceChildren(el("div", { class: "market-consent" }, btn, el("p", { class: "muted" }, t("marketConsent"))));
+    return;
+  }
   const holder = el("div", { class: "tradingview-widget-container" }, el("div", { class: "tradingview-widget-container__widget" }));
   const sc = document.createElement("script");
   sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js";

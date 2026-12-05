@@ -137,7 +137,15 @@ a { color: var(--series-1); }
 .market { margin-top: 16px; }
 .market h3 { font-size: 14px; margin: 0; }
 .market p { font-size: 12.5px; margin: 2px 0 8px; }
-#market-widget { height: 220px; }
+#market-widget .tradingview-widget-container { height: 220px; }
 
 .card .row { flex-wrap: wrap; gap: 0 10px; }
 .card .row > span { white-space: nowrap; }
+
+.market-consent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 0; }
+.market-consent p { margin: 0; font-size: 13px; }
+.load-market { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--series-1); background: transparent; color: var(--series-1); font: inherit; font-weight: 600; cursor: pointer; }
+.load-market:hover { background: color-mix(in srgb, var(--series-1) 10%, transparent); }
+.load-market:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.privacy summary { cursor: pointer; font-size: 14px; }
+.privacy p { font-size: 13px; }

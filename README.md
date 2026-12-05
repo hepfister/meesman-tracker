@@ -25,7 +25,8 @@ Let op: de licentie geldt voor de code, niet voor de data. Meesman-koersen en ma
 2. **Factoren** (in EUR): Wereld (MSCI World, US-notering × EUR/USD; voor de Amerikaanse opening overbrugd met de Xetra-notering), Opkomende markten, Wereld small caps, Obligaties (EUR-hedged). Zie `src/config.js`.
 3. **Model** (`src/model.js`): per fonds een ridge-regressie van weekrendementen op factorrendementen (laatste 104 weken, gekrompen naar priors). De Meesman-koers blijkt de slotkoersen van dezelfde dag te gebruiken, inclusief de Amerikaanse slot. Rentefonds: rente-opbouw uit de laatste 13 weken.
 4. **Band**: σ uit de walk-forward fouten van de laatste 52 weken, geschaald met √(handelsdagen sinds laatste handelskoers / 5), ±1,645σ.
-5. **Browser** (`public/estimate.js`) rekent de schatting uit uit factorreeksen + modelgewichten; de Worker levert één JSON (`/api/data.json`).
+5. **Rekenen en serveren**: het ophalen en rekenen gebeurt standaard in een GitHub Action (`.github/workflows/refresh.yml`, elk uur), die het resultaat in Cloudflare KV zet. De Worker serveert alleen: `/api/data.json` (circa 14 maanden dagdata) en `/api/history.json` (volledige geschiedenis, pas geladen bij de 5-jaarsgrafiek), via de edge-cache van Cloudflare. Zo blijft de Worker binnen de 10 ms rekentijd van het gratis plan.
+6. **Browser** (`public/estimate.js`) rekent de schatting uit uit factorreeksen + modelgewichten. Feestdagen van Euronext en Xetra (`public/calendar.js`) tellen niet mee voor de bandbreedte.
 
 Getoetst op echte data (dec 2026), buiten de steekproef, laatste 52 weken:
 
@@ -50,9 +51,10 @@ De huidige koersbron (`src/sources.js`) is Yahoo Finance. **Let op:** de voorwaa
 
 ```bash
 npm install
-npm test                      # tests met nagebootste data, geen netwerk nodig
-npx wrangler dev --test-scheduled
-curl "http://localhost:8787/__scheduled?cron=*/5+7-21+*+*+1-5"   # eerste refresh
+npm test                                   # tests met nagebootste data, geen netwerk nodig
+node scripts/build-data.mjs                # echte data ophalen en berekenen -> out/kv.json
+npx wrangler kv bulk put out/kv.json --binding DATA --local
+npx wrangler dev
 ```
 
 UI bekijken zonder Worker: `npm test` schrijft `public/dev-data.json`; serveer `public/` en open `/?src=/dev-data.json`.
@@ -62,20 +64,20 @@ UI bekijken zonder Worker: `npm test` schrijft `public/dev-data.json`; serveer `
 ```bash
 npx wrangler login
 npx wrangler kv namespace create DATA        # id invullen in wrangler.jsonc
-npx wrangler secret put REFRESH_KEY          # voor handmatige refresh
 npx wrangler deploy
-curl -X POST -H "Authorization: Bearer <REFRESH_KEY>" https://<worker>.workers.dev/api/refresh?force
 ```
+
+Daarna in GitHub de secrets `CLOUDFLARE_API_TOKEN` en `CLOUDFLARE_ACCOUNT_ID` zetten (zie hieronder) en de workflow *Refresh data* één keer handmatig starten.
 
 Eigen domein: de site draait op `tracker.hugopfister.nl` (de `routes`-regel in `wrangler.jsonc`, `custom_domain: true`). Dat werkt als `hugopfister.nl` als zone in hetzelfde Cloudflare-account staat; bij de eerste deploy maakt Cloudflare dan zelf het DNS-record en certificaat aan. Draai je een eigen kopie, verwijder of wijzig dan die regel.
 
-Gratis plan: ~180 cron-runs per werkdag, < 600 KV-writes per dag (limiet 1000).
+Gratis plan: de Worker rekent niet zelf, dus de CPU-limiet is geen probleem. KV-writes: 1 à 3 per uur. Met Workers Paid kun je de Worker ook zelf laten verversen (zet de crons in `wrangler.jsonc` aan en `REFRESH_KEY` via `wrangler secret put`); dat is nodig voor 5-minutendata.
 
 ## Automatisch bijhouden
 
-- **Data**: de Cloudflare-cron ververst marktkoersen (elke 5 minuten op werkdagen, met cache) en het Meesman-koersbestand (elke 6 uur). Er is geen handwerk nodig.
+- **Data**: `.github/workflows/refresh.yml` haalt elk uur markt- en Meesman-koersen op, rekent de schattingen opnieuw uit en zet ze in Cloudflare KV. Mislukt een bron, dan blijft de laatste goede data staan. Er is geen handwerk nodig.
 - **Deploy**: `.github/workflows/deploy.yml` deployt na elke push naar `main`, als de tests slagen. Zet daarvoor in de repo de secrets `CLOUDFLARE_API_TOKEN` (rechten: *Workers Scripts: Edit*, *Workers KV Storage: Edit*, *Workers Routes: Edit* en, voor het eigen domein, *Zone: DNS: Edit*) en `CLOUDFLARE_ACCOUNT_ID`.
-- **Bewaking**: `/api/health` geeft 200 als alles actueel is en 503 met een lijst problemen als marktkoersen ouder zijn dan 5 dagen, de laatste Meesman-koers ouder dan 11 dagen, het ophalen langer dan 18 uur mislukt of een koersbron ontbreekt. `.github/workflows/monitor.yml` controleert dit dagelijks om 09:00, opent dan één issue met het label `monitor` en sluit het weer zodra alles in orde is. GitHub schakelt geplande workflows uit na 60 dagen zonder activiteit in de repo; je krijgt daar vooraf een mail over.
+- **Bewaking**: `/api/health` geeft 200 als alles actueel is en 503 met een lijst problemen als marktkoersen ouder zijn dan 5 dagen, de laatste Meesman-koers ouder dan 11 dagen, het ophalen langer dan 18 uur mislukt of een koersbron ontbreekt. `.github/workflows/monitor.yml` controleert dit dagelijks om 09:00, opent dan één issue met het label `monitor` en sluit het weer zodra alles in orde is. **Let op:** GitHub schakelt geplande workflows (ook *Refresh data*) uit na 60 dagen zonder commits in de repo. Je krijgt vooraf een mail; één klik op *Enable workflow* of een commit is genoeg.
 
 ## Aannames
 

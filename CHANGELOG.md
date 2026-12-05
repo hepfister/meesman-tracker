@@ -11,4 +11,7 @@ Alle merkbare wijzigingen aan dit project staan in dit bestand. Het formaat volg
 - Cloudflare Worker met cron, KV-cache en het ophalen van de handelskoersen van Meesman.
 - Open source onder de 0BSD-licentie, met governance-bestanden.
 - Live op tracker.hugopfister.nl.
+- Rekenwerk in een GitHub Action (elk uur); de Worker serveert alleen, via de edge-cache. De 5-jaarsgeschiedenis wordt pas geladen als je die opent.
+- Feestdagenkalender (Euronext/Xetra) voor de bandbreedte en de verwachte volgende handelskoers.
+- TradingView-grafiek pas na een klik; privacyverklaring; deelplaatje en indexeerbaar voor zoekmachines.
 - Gezondheidscheck `/api/health`, dagelijkse bewaking met een GitHub-issue bij problemen, en automatisch deployen na elke push naar `main`.
