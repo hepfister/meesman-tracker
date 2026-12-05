@@ -53,7 +53,7 @@ jobs:
 
       # source caches from earlier runs, so a failing source falls back to its last good data
       - if: steps.ready.outputs.ok == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/kv
           key: kv-${{ github.run_id }}
@@ -70,7 +70,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - if: always() && steps.ready.outputs.ok == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .cache/kv
           key: kv-${{ github.run_id }}
