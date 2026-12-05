@@ -1,0 +1,113 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { buildMarket, yahooJson, meesmanPrices, meesmanXlsx, memoryKV, TRUE_W } from "./synthetic.mjs";
+import { parseMeesmanWorkbook } from "../src/xlsx.js";
+import { refresh } from "../src/worker.js";
+import worker from "../src/worker.js";
+import { estimate, summary } from "../public/estimate.js";
+
+const END = Date.parse("2026-12-04T21:30:00Z") / 1000; // a Friday evening
+const pts = buildMarket({ end: END, days: 3 * 365 });
+const prices = meesmanPrices(pts);
+const lastFri = prices.AWT_A.at(-1)[0];
+const divFri = prices.AWT_A.at(-30)[0];
+const divDate = new Date(Date.parse(divFri) + 3 * 864e5).toISOString().slice(0, 10);
+const dividend = { date: divDate, after: prices.AWT_A.at(-29)[0], div: 0.8, reinv: Number((prices.AWT_A.at(-30)[1] - 0.8).toFixed(4)) };
+const xlsx = meesmanXlsx(prices, dividend);
+
+function mockFetch(log) {
+  return async (url) => {
+    url = String(url);
+    log?.push(url);
+    if (url.includes("onze-fondsen")) return new Response('<a href="/media/abc/handelskoersen-vanaf-2015-01-05.xlsx">x</a>');
+    if (url.endsWith(".xlsx")) return new Response(xlsx);
+    const m = url.match(/chart\/([^?]+)\?interval=(\w+)&range=(\w+)/);
+    if (m) {
+      const sym = decodeURIComponent(m[1]);
+      const key = { URTH: "URTH", "EURUSD=X": "FX", "EUNL.DE": "EUNL", "IS3N.DE": "IS3N", "IUSN.DE": "IUSN", "AGGH.AS": "AGGH" }[sym];
+      const cutoff = { "5m": END - 30 * 86400, "1h": END - 182 * 86400, "1d": 0 }[m[2]];
+      return Response.json(yahooJson(pts.filter((p) => p.t >= cutoff), key, m[2]));
+    }
+    return new Response("not found", { status: 404 });
+  };
+}
+
+test("xlsx parser reads header-mapped columns, dividends and skips other sheets", async () => {
+  const wb = await parseMeesmanWorkbook(xlsx);
+  assert.equal(wb.prices.AWT_A.length, prices.AWT_A.length);
+  assert.deepEqual(wb.prices.AWT_A.at(-1), prices.AWT_A.at(-1));
+  assert.deepEqual(wb.prices.RF[0], prices.RF[0]);
+  assert.deepEqual(wb.dividends.AWT_A, [[divDate, 0.8, dividend.reinv]]);
+  assert.ok(!wb.prices.AOL);
+});
+
+for (const mode of ["intraday", "daily"]) {
+  test(`refresh (${mode}) fits weights, writes data, skips unchanged runs`, async () => {
+    globalThis.fetch = mockFetch();
+    const env = { DATA: memoryKV(), DATA_MODE: mode };
+    const r1 = await refresh(env);
+    assert.equal(r1.skipped, false, JSON.stringify(r1));
+    const data = JSON.parse(env.DATA.m.get("data"));
+    assert.equal(data.mode, mode);
+    assert.deepEqual(Object.keys(data.series).sort(), mode === "intraday" ? ["1d", "1h", "5m"] : ["1d"]);
+    assert.deepEqual(data.funds.map((f) => f.id), ["AWT_A", "AWT_B", "AVT", "OWW", "RF"]);
+
+    const awt = data.funds.find((f) => f.id === "AWT_A");
+    // URTH/FX is 1.5x the latent world factor: log-returns are equal, so weights must match
+    for (const [k, w] of Object.entries(TRUE_W)) assert.ok(Math.abs(awt.model.weights[k] - w) < 0.08, `${k}: ${awt.model.weights[k]} vs ${w}`);
+    assert.ok(awt.model.sigmaWeek > 0.002 && awt.model.sigmaWeek < 0.008, "sigma " + awt.model.sigmaWeek);
+    assert.ok(awt.model.backtest.hit90 > 0.75, "hit " + awt.model.backtest.hit90);
+    const rf = data.funds.find((f) => f.id === "RF");
+    assert.equal(rf.model.type, "accrual");
+    assert.ok(Math.abs(rf.model.annual - 0.02) < 0.002, "rf annual " + rf.model.annual);
+    assert.ok(data.funds.find((f) => f.id === "OWW").secondary);
+
+    // estimates: finite, inside band, close to last official price
+    const fine = data.series[mode === "intraday" ? "5m" : "1d"];
+    for (const f of data.funds) {
+      const s = summary(f, fine);
+      assert.ok(s && Number.isFinite(s.est), f.id);
+      assert.ok(s.lo < s.est && s.est < s.hi, f.id);
+      assert.ok(Math.abs(s.vsOfficial) < 0.1, `${f.id} vs official ${s.vsOfficial}`);
+    }
+    // estimate at an official date's close should be near the official price (in-sample check)
+    const e = estimate(awt, data.series["1d"]);
+    const lastOfficial = awt.anchors.filter((a) => a[2] === "p").at(-2);
+    const i = e.t.findIndex((t) => new Date(t * 1000).toISOString().slice(0, 10) === lastOfficial[0]);
+    assert.ok(i > 0 && Math.abs(e.est[i] / lastOfficial[1] - 1) < 0.02);
+
+    const r2 = await refresh(env);
+    assert.equal(r2.skipped, true);
+    if (mode === "intraday") writeFileSync(new URL("../public/dev-data.json", import.meta.url), env.DATA.m.get("data"));
+  });
+}
+
+test("http: api serves data, refresh endpoint needs the key, rest goes to assets", async () => {
+  globalThis.fetch = mockFetch();
+  const env = { DATA: memoryKV(), DATA_MODE: "daily", REFRESH_KEY: "s3cret", ASSETS: { fetch: async () => new Response("asset") } };
+  let res = await worker.fetch(new Request("https://x/api/data.json"), env);
+  assert.equal(res.status, 503);
+  res = await worker.fetch(new Request("https://x/api/refresh", { method: "POST" }), env);
+  assert.equal(res.status, 401);
+  res = await worker.fetch(new Request("https://x/api/refresh", { method: "POST", headers: { authorization: "Bearer s3cret" } }), env);
+  assert.equal(res.status, 200);
+  res = await worker.fetch(new Request("https://x/api/data.json"), env);
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).funds.length === 5);
+  res = await worker.fetch(new Request("https://x/"), env);
+  assert.equal(await res.text(), "asset");
+});
+
+test("source failure: stale cache is served instead of failing", async () => {
+  const env = { DATA: memoryKV(), DATA_MODE: "intraday" };
+  globalThis.fetch = mockFetch();
+  await refresh(env);
+  globalThis.fetch = async () => new Response("down", { status: 500 });
+  const r = await refresh(env, { force: true });
+  assert.equal(r.skipped, false);
+  const d = JSON.parse(env.DATA.m.get("data"));
+  assert.equal(d.funds.length, 5);
+  assert.ok(d.funds[0].model.weights.W > 0.5);
+  assert.ok(d.series["1d"].t.length > 500);
+});

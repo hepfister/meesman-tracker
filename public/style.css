@@ -1,0 +1,140 @@
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e4e4e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;  /* estimate */
+  --series-2: #f47230;  /* official weekly price */
+  --band: rgba(37, 125, 224, 0.14);
+  --up: #006c10;
+  --down: #c62828;
+  --note-bg: #fff6e5;
+  --note-border: #f2c879;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --border: #2e2e2e;
+    --grid: #262626;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --band: rgba(51, 140, 237, 0.20);
+    --up: #3ccb55;
+    --down: #ff7b7b;
+    --note-bg: #2a2211;
+    --note-border: #6b5420;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--surface-0); }
+.viz-root {
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary);
+  background: var(--surface-0);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  min-height: 100vh;
+}
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+.muted, .sub { color: var(--text-secondary); }
+.sub { margin: 2px 0 0; font-size: 14px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.controls { display: flex; gap: 4px; }
+button {
+  font: inherit; font-size: 13px; color: var(--text-primary);
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+  padding: 4px 10px; cursor: pointer;
+}
+button[aria-pressed="true"], button[aria-selected="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+
+.disclaimer {
+  margin: 14px 0 8px; padding: 8px 12px; font-size: 13px;
+  background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 8px;
+}
+.status { font-size: 13px; color: var(--text-secondary); margin: 4px 0 12px; min-height: 1.2em; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.card {
+  text-align: left; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; display: grid; gap: 2px; color: var(--text-primary);
+}
+.card:hover { border-color: var(--text-secondary); }
+.card[aria-current="true"] { border-color: var(--series-1); box-shadow: 0 0 0 1px var(--series-1); }
+.card .name { font-weight: 600; font-size: 14px; }
+.card .value { font-size: 20px; font-weight: 600; }
+.card .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-secondary); }
+.card svg { width: 100%; height: 36px; display: block; margin-top: 4px; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+
+.detail { margin-top: 18px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; }
+.detail-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.hero { text-align: right; }
+.hero-label { font-size: 12px; color: var(--text-secondary); }
+.hero-value { font-size: 30px; font-weight: 650; line-height: 1.1; }
+.hero-band { font-size: 13px; }
+.ranges { display: flex; gap: 4px; margin: 14px 0 6px; flex-wrap: wrap; }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 4px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key-line { width: 16px; height: 2px; background: var(--series-1); border-radius: 1px; }
+.key-band { width: 16px; height: 10px; background: var(--band); border-radius: 2px; }
+.key-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--series-2); }
+.chart { width: 100%; height: 340px; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; height: 100%; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tooltip {
+  position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 160px;
+}
+.tooltip .tt-date { color: var(--text-secondary); margin-bottom: 2px; }
+.tooltip .tt-row { display: flex; align-items: center; gap: 8px; }
+.tooltip .tt-row b { font-variant-numeric: tabular-nums; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; margin-top: 14px; font-size: 13.5px; }
+.facts dt { color: var(--text-secondary); font-size: 12px; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.table-view { margin-top: 14px; font-size: 13px; }
+.table-view summary { cursor: pointer; color: var(--text-secondary); }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+
+.how { margin-top: 28px; font-size: 14px; }
+.how p { margin: 6px 0; }
+footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary); }
+a { color: var(--series-1); }
+
+@media (max-width: 600px) {
+  .hero { text-align: left; }
+  .chart { height: 280px; }
+  h1 { font-size: 19px; }
+}
+
+.secondary { margin-top: 16px; }
+.section-title { font-size: 14px; color: var(--text-secondary); font-weight: 600; margin: 0 0 8px; }
+.cards.compact { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.cards.compact .card { padding: 8px 12px; }
+.cards.compact .card .value { font-size: 16px; }
+.cards.compact .card svg { display: none; }
+.market { margin-top: 16px; }
+.market h3 { font-size: 14px; margin: 0; }
+.market p { font-size: 12.5px; margin: 2px 0 8px; }
+#market-widget { height: 220px; }
+
+.card .row { flex-wrap: wrap; gap: 0 10px; }
+.card .row > span { white-space: nowrap; }

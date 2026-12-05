@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onofficiële Meesman-fondstracker</title>
+  <meta name="description" content="Onofficiële schatting van de koersen van Meesman-fondsen tussen de wekelijkse handelskoersen door, op basis van indexfondsen. Geen advies, geen rechten.">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 24 L11 15 L17 19 L29 6' fill='none' stroke='%23257de0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="viz-root">
+    <header class="top">
+      <div class="brand">
+        <h1 data-i18n="title">Onofficiële Meesman-fondstracker</h1>
+        <p class="sub" data-i18n="subtitle"></p>
+      </div>
+      <div class="controls">
+        <button class="lang" data-lang="nl" aria-pressed="true">NL</button>
+        <button class="lang" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <div class="disclaimer" role="note">
+      <strong data-i18n="disclaimerTitle"></strong>
+      <span data-i18n="disclaimerShort"></span>
+    </div>
+
+    <p class="status" id="status" aria-live="polite"></p>
+
+    <section class="cards" id="cards" aria-label="Fondsen"></section>
+
+    <section class="secondary" id="secondary" hidden>
+      <h2 class="section-title" data-i18n="secondaryTitle"></h2>
+      <div class="cards compact" id="cards-secondary"></div>
+    </section>
+
+    <section class="detail" id="detail" hidden>
+      <div class="detail-head">
+        <div>
+          <h2 id="d-name"></h2>
+          <p class="muted" id="d-meta"></p>
+        </div>
+        <div class="hero">
+          <div class="hero-label" data-i18n="estNow"></div>
+          <div class="hero-value" id="d-value"></div>
+          <div class="hero-band muted" id="d-band"></div>
+        </div>
+      </div>
+
+      <div class="ranges" role="tablist" id="ranges"></div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+      <div class="tooltip" id="tooltip" hidden></div>
+
+      <div class="market" id="market" hidden>
+        <h3 data-i18n="marketTitle"></h3>
+        <p class="muted" data-i18n="marketNote"></p>
+        <div id="market-widget"></div>
+      </div>
+
+      <div class="facts" id="facts"></div>
+
+      <details class="table-view">
+        <summary data-i18n="tableTitle"></summary>
+        <div id="table"></div>
+      </details>
+    </section>
+
+    <section class="how">
+      <h2 data-i18n="howTitle"></h2>
+      <div data-i18n-html="howBody"></div>
+    </section>
+
+    <footer>
+      <p data-i18n-html="disclaimerLong"></p>
+      <p class="muted" id="sources"></p>
+    </footer>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

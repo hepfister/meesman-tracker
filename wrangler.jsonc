@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meesman-tracker",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [
+    // create with: npx wrangler kv namespace create DATA  -> paste the id here
+    { "binding": "DATA", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    // "intraday" = 5-minute estimates, "daily" = one estimate per trading day (see README: data licensing)
+    "DATA_MODE": "daily"
+  },
+  "triggers": {
+    // every 5 minutes on weekdays 07:00-21:59 UTC, plus every 6 hours for Meesman price updates
+    "crons": ["*/5 7-21 * * 1-5", "0 */6 * * *"]
+  },
+  "observability": { "enabled": true }
+  // Custom domain: add after the DNS step has been approved
+  // "routes": [{ "pattern": "tracker.hugopfister.nl", "custom_domain": true }]
+}
