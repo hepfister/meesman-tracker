@@ -70,13 +70,15 @@ UI bekijken zonder Worker: `npm test` schrijft `public/dev-data.json`; serveer `
 
 ## Deploy (Cloudflare)
 
+Eenmalig, op je eigen computer (nadat Cloudflare Access is ingesteld, zie hieronder):
+
 ```bash
-npx wrangler login
-npx wrangler kv namespace create DATA        # id invullen in wrangler.jsonc
-npx wrangler deploy
+npm ci
+./scripts/setup-cloudflare.sh     # login, KV-namespace, eerste data, deploy
+git commit -am "Set KV namespace id" && git push
 ```
 
-Daarna in GitHub de secrets `CLOUDFLARE_API_TOKEN` en `CLOUDFLARE_ACCOUNT_ID` zetten (zie hieronder) en de workflow *Refresh data* één keer handmatig starten.
+Zet daarna in GitHub de secrets `CLOUDFLARE_API_TOKEN` en `CLOUDFLARE_ACCOUNT_ID` (zie "Automatisch bijhouden"). Vanaf dan ververst de data elk uur en deployt elke push naar `main` vanzelf.
 
 Eigen domein: de site draait op `tracker.hugopfister.nl` (de `routes`-regel in `wrangler.jsonc`, `custom_domain: true`). Dat werkt als `hugopfister.nl` als zone in hetzelfde Cloudflare-account staat; bij de eerste deploy maakt Cloudflare dan zelf het DNS-record en certificaat aan. Draai je een eigen kopie, verwijder of wijzig dan die regel.
 
