@@ -2,7 +2,13 @@
 
 Een kleine, tweetalige (NL/EN) website die de koersen van de Meesman-fondsen schat tussen de wekelijkse handelskoersen door, met een 90%-onzekerheidsband. Draait volledig op Cloudflare (Worker + statische assets + KV + cron), zonder aparte hosting.
 
-> Onofficieel project, geen band met Meesman Indexbeleggen. Geen advies; aan de site zijn geen rechten te ontlenen.
+> Onofficieel open source project, geen band met Meesman Indexbeleggen. Geen advies; aan de site zijn geen rechten te ontlenen.
+
+## Open source
+
+Deze code valt onder de [0BSD-licentie](LICENSE): je mag alles gebruiken, aanpassen en verspreiden, ook commercieel, zonder naamsvermelding. Verbeteringen aan het model, nieuwe databronnen en vertalingen zijn welkom via een issue of pull request.
+
+Let op: de licentie geldt voor de code, niet voor de data. Meesman-koersen en marktdata vallen onder de voorwaarden van hun bron (zie hieronder).
 
 ## Wat de site toont
 
@@ -29,7 +35,7 @@ Getoetst op echte data (dec 2026), buiten de steekproef, laatste 52 weken:
 | Obligaties Wereldwijd | 0,08% | 87% |
 | Rentefonds | 0,002% | 89% |
 
-## Databronnen en licentie (open punt)
+## Databronnen en datavoorwaarden (open punt)
 
 `DATA_MODE` in `wrangler.jsonc`:
 

@@ -1,6 +1,5 @@
 {
   "name": "meesman-tracker",
-  "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -9,5 +8,10 @@
   },
   "devDependencies": {
     "wrangler": "^4"
+  },
+  "license": "0BSD",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hepfister/meesman-tracker.git"
   }
 }
