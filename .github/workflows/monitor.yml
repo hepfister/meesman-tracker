@@ -19,7 +19,11 @@ jobs:
       GH_REPO: ${{ github.repository }}
       URL: https://tracker.hugopfister.nl/api/health
     steps:
+      # not before the site has been set up (same secrets as deploy/refresh)
+      - id: ready
+        run: echo "ok=${{ secrets.CLOUDFLARE_API_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
       - name: Check health
+        if: steps.ready.outputs.ok == 'true'
         id: check
         run: |
           code=$(curl -s -o health.json -w '%{http_code}' --max-time 30 "$URL" || echo 000)
@@ -27,7 +31,7 @@ jobs:
           echo "HTTP $code"; cat health.json 2>/dev/null || true
 
       - name: Open or update issue
-        if: steps.check.outputs.code != '200'
+        if: steps.ready.outputs.ok == 'true' && steps.check.outputs.code != '200'
         run: |
           gh label create monitor --color B60205 --description "Automatische gezondheidscheck" 2>/dev/null || true
           problems=$(jq -r '.problems[]? | "- " + .' health.json 2>/dev/null)
@@ -39,7 +43,7 @@ jobs:
           else gh issue create --title "Site-check: data is niet actueel" --label monitor --body "$body"; fi
 
       - name: Close issue when healthy
-        if: steps.check.outputs.code == '200'
+        if: steps.ready.outputs.ok == 'true' && steps.check.outputs.code == '200'
         run: |
           for n in $(gh issue list --label monitor --state open --json number --jq '.[].number'); do
             gh issue close "$n" --comment "De check is weer in orde."
