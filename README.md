@@ -1,6 +1,6 @@
 # Onofficiële Meesman-fondstracker
 
-Een kleine, tweetalige (NL/EN) website die de koersen van de Meesman-fondsen schat tussen de wekelijkse handelskoersen door, met een 90%-onzekerheidsband. Draait volledig op Cloudflare (Worker + statische assets + KV + cron), zonder aparte hosting.
+Een kleine, tweetalige (NL/EN) website die de koersen van de Meesman-fondsen schat tussen de wekelijkse handelskoersen door, met een 90%-onzekerheidsband. Geen aparte hosting nodig: een GitHub Action haalt elk uur de koersen op en rekent de schattingen uit, Cloudflare serveert het resultaat (Worker + statische assets + KV).
 
 Site: [tracker.hugopfister.nl](https://tracker.hugopfister.nl) (privé, achter een login)
 
@@ -12,6 +12,16 @@ Deze code valt onder de [0BSD-licentie](LICENSE): je mag alles gebruiken, aanpas
 
 Let op: de licentie geldt voor de code, niet voor de data. Meesman-koersen en marktdata vallen onder de voorwaarden van hun bron (zie hieronder).
 
+## Voorbeelden
+
+Overzicht van de fondsen, met de geschatte waarde, het verschil met de laatste handelskoers en de 90%-band:
+
+![Overzicht van de fondsen](docs/img/overzicht.png)
+
+Grafiek per fonds: de schatting (blauw), de 90%-onzekerheidsband en de wekelijkse handelskoersen van Meesman (oranje):
+
+![Grafiek van Aandelen Wereldwijd Totaal (A) over 3 maanden](docs/img/grafiek.png)
+
 ## Wat de site toont
 
 - **Focus:** Aandelen Wereldwijd Totaal (A en B) en Aandelen Verantwoorde Toekomst.
@@ -21,11 +31,13 @@ Let op: de licentie geldt voor de code, niet voor de data. Meesman-koersen en ma
 
 ## Hoe het werkt
 
-1. **Officiële koersen**: de Worker haalt de xlsx "Historische handelskoersen" van meesman.nl (link wordt van de fondspagina gelezen, met vaste URL als terugval) en leest die met een eigen mini-xlsx-parser (`src/xlsx.js`). Dividend- en herbeleggingskoersen worden als extra ankerpunt gebruikt.
+Alle stappen 1 t/m 4 draaien standaard in een GitHub Action, niet in de Cloudflare Worker (zie stap 5).
+
+1. **Officiële koersen**: het script haalt de xlsx "Historische handelskoersen" van meesman.nl (link wordt van de fondspagina gelezen, met vaste URL als terugval) en leest die met een eigen mini-xlsx-parser (`src/xlsx.js`). Dividend- en herbeleggingskoersen worden als extra ankerpunt gebruikt.
 2. **Factoren** (in EUR): Wereld (MSCI World, US-notering × EUR/USD; voor de Amerikaanse opening overbrugd met de Xetra-notering), Opkomende markten, Wereld small caps, Obligaties (EUR-hedged). Zie `src/config.js`.
 3. **Model** (`src/model.js`): per fonds een ridge-regressie van weekrendementen op factorrendementen (laatste 104 weken, gekrompen naar priors). De Meesman-koers blijkt de slotkoersen van dezelfde dag te gebruiken, inclusief de Amerikaanse slot. Rentefonds: rente-opbouw uit de laatste 13 weken.
 4. **Band**: σ uit de walk-forward fouten van de laatste 52 weken, geschaald met √(handelsdagen sinds laatste handelskoers / 5), ±1,645σ.
-5. **Rekenen en serveren**: het ophalen en rekenen gebeurt standaard in een GitHub Action (`.github/workflows/refresh.yml`, elk uur), die het resultaat in Cloudflare KV zet. De Worker serveert alleen: `/api/data.json` (circa 14 maanden dagdata) en `/api/history.json` (volledige geschiedenis, pas geladen bij de 5-jaarsgrafiek), via de edge-cache van Cloudflare. Zo blijft de Worker binnen de 10 ms rekentijd van het gratis plan.
+5. **Rekenen en serveren**: het ophalen en rekenen gebeurt in een GitHub Action (`.github/workflows/refresh.yml`, elk uur, via `scripts/build-data.mjs`), die het resultaat in Cloudflare KV zet. De Worker heeft standaard geen cron. De Worker serveert alleen: `/api/data.json` (circa 14 maanden dagdata) en `/api/history.json` (volledige geschiedenis, pas geladen bij de 5-jaarsgrafiek), via de edge-cache van Cloudflare. Zo blijft de Worker binnen de 10 ms rekentijd van het gratis plan.
 6. **Browser** (`public/estimate.js`) rekent de schatting uit uit factorreeksen + modelgewichten. Feestdagen van Euronext en Xetra (`public/calendar.js`) tellen niet mee voor de bandbreedte.
 
 Getoetst op echte data (dec 2026), buiten de steekproef, laatste 52 weken:
@@ -40,7 +52,7 @@ Getoetst op echte data (dec 2026), buiten de steekproef, laatste 52 weken:
 
 ## Databronnen en datavoorwaarden
 
-`DATA_MODE` in `wrangler.jsonc`:
+`DATA_MODE` staat in `.github/workflows/refresh.yml` (daar wordt gerekend) en in `wrangler.jsonc` (voor de Worker); houd ze gelijk:
 
 - `intraday`: 5-minuten-, uur- en dagkoersen.
 - `daily`: alleen dagkoersen; de site toont dan een TradingView-widget (alleen weergave) voor het verloop binnen de dag.
