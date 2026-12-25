@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meesman-tracker",
+  "main": "src/worker.js",
+  // only reachable via a custom domain (see README), not via *.workers.dev
+  "workers_dev": false,
+  "preview_urls": false,
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [
+    // create with: npx wrangler kv namespace create DATA  -> paste the id here
+    { "binding": "DATA", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    // "intraday" = 5-minute estimates, "daily" = one estimate per trading day (see README: data licensing)
+    "DATA_MODE": "daily"
+  },
+  "triggers": {
+    // Default: no crons. The data is computed by .github/workflows/refresh.yml and uploaded to KV,
+    // because a refresh needs more CPU time than the free Workers plan allows (10 ms).
+    // On Workers Paid you can let the Worker refresh itself instead (needed for 5-minute data):
+    // "crons": ["*/5 7-21 * * 1-5", "0 */6 * * *"]
+    "crons": []
+  },
+  // The custom domain is set in the Cloudflare dashboard, not here (see README). A deploy leaves it as it is.
+  "observability": { "enabled": true }
+}

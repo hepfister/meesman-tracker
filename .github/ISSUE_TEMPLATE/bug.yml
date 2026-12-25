@@ -1,0 +1,21 @@
+name: Bug
+description: Iets op de site of in de code werkt niet zoals verwacht.
+labels: [bug]
+body:
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat gaat er mis?
+      description: Beschrijf wat je zag en wat je verwachtte.
+    validations:
+      required: true
+  - type: textarea
+    id: stappen
+    attributes:
+      label: Hoe kunnen we het reproduceren?
+      placeholder: "1. Ga naar ...\n2. Klik op ...\n3. ..."
+  - type: input
+    id: omgeving
+    attributes:
+      label: Browser en apparaat
+      placeholder: "Safari 19, iPhone"

@@ -1,0 +1,22 @@
+name: Idee of verbetering
+description: Een voorstel voor de site, het model of een databron.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: probleem
+    attributes:
+      label: Welk probleem lost het op?
+    validations:
+      required: true
+  - type: textarea
+    id: voorstel
+    attributes:
+      label: Voorstel
+  - type: checkboxes
+    id: principes
+    attributes:
+      label: Uitgangspunten
+      description: Zie GOVERNANCE.md.
+      options:
+        - label: Het voorstel houdt de onzekerheid zichtbaar en presenteert schattingen niet als officiële koers.
+          required: true

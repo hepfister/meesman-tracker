@@ -1,0 +1,38 @@
+name: Afwijking in de data
+description: Een schatting wijkt duidelijk af van de officiële Meesman-koers.
+labels: [data]
+body:
+  - type: dropdown
+    id: fonds
+    attributes:
+      label: Fonds
+      options:
+        - Aandelen Wereldwijd Totaal (A)
+        - Aandelen Wereldwijd Totaal (B)
+        - Aandelen Verantwoorde Toekomst
+        - Obligaties Wereldwijd
+        - Rentefonds
+    validations:
+      required: true
+  - type: input
+    id: datum
+    attributes:
+      label: Handelsdatum
+      placeholder: "2026-12-11"
+    validations:
+      required: true
+  - type: input
+    id: officieel
+    attributes:
+      label: Officiële koers volgens Meesman
+    validations:
+      required: true
+  - type: input
+    id: schatting
+    attributes:
+      label: Schatting op de site (en de band, als je die weet)
+  - type: textarea
+    id: context
+    attributes:
+      label: Mogelijke oorzaak of extra context
+      description: Bijvoorbeeld een dividend, een feestdag of een verschoven handelsdag.
