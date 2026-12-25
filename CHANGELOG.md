@@ -16,3 +16,7 @@ Alle merkbare wijzigingen aan dit project staan in dit bestand. Het formaat volg
 - TradingView-grafiek pas na een klik; privacyverklaring; deelplaatje.
 - Site privé achter Cloudflare Access; niet geïndexeerd door zoekmachines.
 - Gezondheidscheck `/api/health`, dagelijkse bewaking met een GitHub-issue bij problemen, en automatisch deployen na elke push naar `main`.
+
+### Opgelost
+
+- De dagelijkse bewaking mislukte elke dag omdat Cloudflare het verzoek van GitHub tegenhield. Ze leest de status nu rechtstreeks uit KV.

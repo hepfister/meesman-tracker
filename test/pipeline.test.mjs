@@ -173,3 +173,23 @@ test("calendar: exchange holidays, trading days and the next Meesman day", async
   assert.equal(nextMeesmanDay("2026-11-30", "2026-12-05"), "2026-12-07"); // Friday passed without a price
   assert.equal(nextMeesmanDay("2026-12-18", "2026-12-19"), "2026-12-28"); // Christmas
 });
+
+test("monitor: reads status from KV, accepts a bot challenge, reports failures", async () => {
+  const { findProblems } = await import("../scripts/check-health.mjs");
+  const now = Date.parse("2026-12-07T08:00:00Z");
+  const status = { sig: `daily|||${END}|2026-12-04||1,2`, yahooFetchedAt: now - 3600e3, meesmanFetchedAt: now - 3600e3 };
+  const mock = ({ kv = 200, site = 403, record = status }) => async (url) => {
+    url = String(url);
+    if (url.endsWith("/values/status")) return Response.json(record);
+    if (url.includes("api.cloudflare.com")) return Response.json({ result: [{ id: "abc", title: "DATA" }] }, { status: kv });
+    return new Response("<!DOCTYPE html>", { status: site });
+  };
+  const run = (opts) => {
+    globalThis.fetch = mock(opts);
+    return findProblems({ token: "t", account: "a", now });
+  };
+  assert.deepEqual(await run({}), []);
+  assert.match((await run({ kv: 401 })).join(), /niet te lezen \(HTTP 401\)/);
+  assert.match((await run({ site: 522 })).join(), /HTTP 522/);
+  assert.match((await run({ record: { ...status, yahooFetchedAt: now - 30 * 3600e3 } })).join(), /marktkoersen/);
+});

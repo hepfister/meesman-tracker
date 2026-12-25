@@ -103,7 +103,6 @@ De site staat achter een login, omdat de gebruikte koersbronnen alleen persoonli
 
 1. Cloudflare-dashboard → **Zero Trust** → **Access** → **Applications** → **Add an application** → **Self-hosted**.
 2. Domein: `tracker.hugopfister.nl`. Policy: **Allow**, selector **Emails**, je eigen e-mailadres. Inloggen gaat met een eenmalige code per mail (*One-time PIN*).
-3. Tweede application voor alleen het pad `tracker.hugopfister.nl/api/health`, met een **Bypass**-policy (*Everyone*). Zo kan de dagelijkse check in GitHub de status blijven lezen; dit pad toont geen koersen.
 
 Gratis tot 50 gebruikers. Geef je anderen toegang, dan is dat publieke weergave en heb je een bron nodig die dat toestaat.
 
@@ -111,7 +110,7 @@ Gratis tot 50 gebruikers. Geef je anderen toegang, dan is dat publieke weergave 
 
 - **Data**: `.github/workflows/refresh.yml` haalt elk uur markt- en Meesman-koersen op, rekent de schattingen opnieuw uit en zet ze in Cloudflare KV. Mislukt een bron, dan blijft de laatste goede data staan. Er is geen handwerk nodig.
 - **Deploy**: `.github/workflows/deploy.yml` deployt na elke push naar `main`, als de tests slagen. Zet daarvoor in de repo de secrets `CLOUDFLARE_API_TOKEN` (rechten: *Workers Scripts: Edit*, *Workers KV Storage: Edit*, *Workers Routes: Edit* en, voor het eigen domein, *Zone: DNS: Edit*) en `CLOUDFLARE_ACCOUNT_ID`.
-- **Bewaking**: `/api/health` geeft 200 als alles actueel is en 503 met een lijst problemen als marktkoersen ouder zijn dan 5 dagen, de laatste Meesman-koers ouder dan 11 dagen, het ophalen langer dan 18 uur mislukt of een koersbron ontbreekt. `.github/workflows/monitor.yml` controleert dit dagelijks om 09:00, opent dan één issue met het label `monitor` en sluit het weer zodra alles in orde is. **Let op:** GitHub schakelt geplande workflows (ook *Refresh data*) uit na 60 dagen zonder commits in de repo. Je krijgt vooraf een mail; één klik op *Enable workflow* of een commit is genoeg.
+- **Bewaking**: `/api/health` geeft 200 als alles actueel is en 503 met een lijst problemen als marktkoersen ouder zijn dan 5 dagen, de laatste Meesman-koers ouder dan 11 dagen, het ophalen langer dan 18 uur mislukt of een koersbron ontbreekt. `.github/workflows/monitor.yml` doet dezelfde controle dagelijks (gepland om 09:00), leest de status daarvoor rechtstreeks uit Cloudflare KV omdat de botbeveiliging GitHub tegenhoudt, en kijkt of de site bereikbaar is. Bij een probleem opent hij één issue met het label `monitor` en sluit het weer zodra alles in orde is. **Let op:** GitHub schakelt geplande workflows (ook *Refresh data*) uit na 60 dagen zonder commits in de repo. Je krijgt vooraf een mail; één klik op *Enable workflow* of een commit is genoeg.
 
 ## Aannames
 
