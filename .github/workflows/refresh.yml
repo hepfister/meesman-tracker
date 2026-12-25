@@ -35,7 +35,7 @@ jobs:
       - if: steps.ready.outputs.ok != 'true'
         run: echo "::notice::Cloudflare secrets not set yet; skipping."
       - if: steps.ready.outputs.ok == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/setup-node@v4
         with:
